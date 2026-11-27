@@ -1,0 +1,274 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tina Lee Photo Slideshow</title>
+<style>
+body { margin:0; background:#000; color:#fff; font-family:Arial,sans-serif; overflow:hidden; }
+#startScreen { position:fixed; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; background:#111; z-index:20; text-align:center; padding:24px; }
+#startScreen h1 { font-size:28px; margin:0 0 12px; }
+#startScreen p { color:#bbb; margin:0 0 24px; }
+#startButton { background:#2f81f7; color:#fff; border:0; padding:16px 28px; font-size:18px; font-weight:bold; border-radius:10px; cursor:pointer; }
+#viewer { display:none; position:fixed; inset:0; }
+#photo { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; background:#000; }
+#controls { position:fixed; bottom:0; left:0; right:0; display:flex; justify-content:center; gap:10px; padding:14px; background:rgba(0,0,0,.55); z-index:10; }
+button { background:rgba(255,255,255,.15); color:#fff; border:1px solid rgba(255,255,255,.35); border-radius:8px; padding:10px 14px; cursor:pointer; font-weight:bold; }
+button.active { background:#2f81f7; border-color:#2f81f7; }
+</style>
+</head>
+<body>
+
+<div id="startScreen">
+<h1>Tina Lee Photo Slideshow</h1>
+<p>110 photos with Christian music</p>
+<button id="startButton">Tap to start with music</button>
+</div>
+
+<div id="viewer">
+<img id="photo" alt="Tina Lee photo">
+<div id="controls">
+<button id="prevButton">&lt;</button>
+<button id="playPauseButton">Pause</button>
+<button id="nextButton">&gt;</button>
+<button class="speedButton" data-seconds="3">3s</button>
+<button class="speedButton active" data-seconds="5">5s</button>
+<button class="speedButton" data-seconds="7">7s</button>
+</div>
+</div>
+
+<audio id="music" preload="auto"></audio>
+
+<script>
+const photos = [
+      { filename: '03051be5-5cb0-40a0-94af-3bf06967cc76.jpg' },
+      { filename: '0340a561-108d-45c8-90ae-e81d05100d74.jpg' },
+      { filename: '073500a2-918f-4d13-8e15-cc44ffd057c2.jpg' },
+      { filename: '089d413a-2806-4d02-a6f8-467b7ac64501.jpg' },
+      { filename: '0c0cc78c-f889-4c71-acd1-7623d97c22d5.jpg' },
+      { filename: '0c4f6fcd-3aba-4e3b-b9f2-10d4f742ebf7.jpg' },
+      { filename: '0d95ae67-6e5c-4a7d-a4ec-347de968c584.jpg' },
+      { filename: '0e528e57-bf7f-4354-80b3-d743b127e9b3.jpg' },
+      { filename: '14967db3-51f9-4803-9796-78b60bfb19e1.jpg' },
+      { filename: '15e46f7c-b7a0-40cc-b38c-fa1d55a5353d.jpg' },
+      { filename: '173766c6-73af-42d8-b2e0-f41b71773f9d.jpg' },
+      { filename: '1a387893-c2a8-4e7c-99e4-2badba3b9e1f.jpg' },
+      { filename: '1bfd546d-70c2-43e9-b96e-60269982781d.jpg' },
+      { filename: '1d94278a-e668-4937-8309-1f40a54c6dea.jpg' },
+      { filename: '1da5cb8d-fdd3-4a84-93cc-11fb48330b7a.jpg' },
+      { filename: '2533b7fa-bd10-4789-8f94-9d5f16022105.jpg' },
+      { filename: '2b3575be-1493-491a-b8c0-a4a31c1163f3.jpg' },
+      { filename: '2b3f53ab-3155-49f3-a52e-2a25d952c0db.jpg' },
+      { filename: '2b8e9663-6e31-47b0-b74b-5dcfad2e71a6.jpg' },
+      { filename: '2b9cc796-9e95-4f5c-a4b8-02c706a4e55a.jpg' },
+      { filename: '2cfaeafb-3252-46c3-81f2-a5f47a72f02f.jpg' },
+      { filename: '32955292-a9ef-43fb-98f3-b64bab2e1c1b.jpg' },
+      { filename: '32b183c7-1ed0-403a-a20e-b2ed611ef149.jpg' },
+      { filename: '37ceba2f-1241-48de-9242-1746bb0b457f.jpg' },
+      { filename: '3d2fc721-f7ce-4db1-8f72-1ed4cbb0aff3.jpg' },
+      { filename: '43f729fc-dbed-4e8c-b4bf-b40b8d9683c3.jpg' },
+      { filename: '45780aca-3549-4e31-9d4a-b3a45de0f92c.jpg' },
+      { filename: '4c40fcc7-f118-46d1-81da-0f15ad066d08.jpg' },
+      { filename: '4f44d98f-0819-426c-8e4b-0af1989843b6.jpg' },
+      { filename: '5078e505-00e6-4ac8-afe4-09613bbc8813.jpg' },
+      { filename: '52400a0e-f45f-4567-af9f-e8061ba19eae.jpg' },
+      { filename: '529008d9-c1e6-448f-b023-962fb68d8691.jpg' },
+      { filename: '52c27c95-d77b-46c7-a1aa-73f7d3e78d18.jpg' },
+      { filename: '52fea946-a221-400a-aa5c-e522a448dcd4.jpg' },
+      { filename: '59a806e9-e4f3-4c6b-9002-173ea3069d65.jpg' },
+      { filename: '5a458454-d4a0-4542-8310-73b13df4feba.jpg' },
+      { filename: '5ce44a47-da38-491f-be5d-997f12918182.jpg' },
+      { filename: '5d6f77da-0db9-4096-b5e3-2577f0cb77d2.jpg' },
+      { filename: '5fc000e1-cf8e-4c43-9011-dfa1857e9894.jpg' },
+      { filename: '607038f5-40af-4c87-976f-3719829c7634.jpg' },
+      { filename: '60c7851f-5b60-4f83-8f97-7031989e2919.jpg' },
+      { filename: '61fe6bab-c9b7-4d2f-9e6d-fbd5af38faa5.jpg' },
+      { filename: '62a9628d-6cc6-427a-820c-07ea237a7a3c.jpg' },
+      { filename: '647beecd-34af-427c-874b-da41194af56d.jpg' },
+      { filename: '64c37863-c74a-491c-a0a5-46a8805cd199.jpg' },
+      { filename: '6d0d4b57-22ac-4fd5-afc4-36375f98406f.jpg' },
+      { filename: '6f286f58-bdea-4de2-85bc-2f4eb4c1c68a.jpg' },
+      { filename: '73a35248-b7e9-407f-9a6f-5aab53034596.jpg' },
+      { filename: '73b83e5c-6a62-4a8c-ae55-c3111d8185e5.jpg' },
+      { filename: '7575e089-dbba-44c7-a614-6881acdd0e5f.jpg' },
+      { filename: '77050924-fcae-47a0-82c2-b6b8db2aa05b.jpg' },
+      { filename: '782a1026-06a0-4b71-b718-a63d277be05f.jpg' },
+      { filename: '79f96d86-ee52-4921-a672-bc52c39f9eaf.jpg' },
+      { filename: '7afa0efc-c8e2-4365-9791-0eb8f0cd773d.jpg' },
+      { filename: '7b7636ca-056e-49ca-89d0-8650409f9a0c.jpg' },
+      { filename: '7ca02415-2436-4db8-b255-d3229f1b75b3.jpg' },
+      { filename: '7fe2e8cc-d0d4-4c8e-8cc6-6e13dc7dc8e6.jpg' },
+      { filename: '8978c097-e54c-47c9-bcb0-26b713722a34.jpg' },
+      { filename: '898da019-2403-4361-89e7-685824b25f72.jpg' },
+      { filename: '8dfef667-05b3-4099-b0a9-c4010e3155d0.jpg' },
+      { filename: '8e19fbbd-edbf-4e35-b500-f7007f997802.jpg' },
+      { filename: '95fa4809-1f01-4b1b-9954-84b27052c453.jpg' },
+      { filename: '9de7a148-3ec1-450b-964d-9806f5052a9a.jpg' },
+      { filename: 'a08a6e24-6230-4d74-8e5f-e1ec301c94ed.jpg' },
+      { filename: 'a33fa2c7-ccdf-4f26-9673-ed7b49d9815f.jpg' },
+      { filename: 'a35cdf7d-5b4d-4315-9824-0e8108319014.jpg' },
+      { filename: 'a4f22d49-9715-4788-8d6b-bb31434e41a1.jpg' },
+      { filename: 'a706005e-65cc-4200-b896-ea67e0b19968.jpg' },
+      { filename: 'ad2bfed0-cec1-4784-8939-bf3c447d8d09.jpg' },
+      { filename: 'afcc4586-6cb7-43a9-b61a-847a41bc4238.jpg' },
+      { filename: 'b01a9c61-fc40-4096-ab33-bc165b6904da.jpg' },
+      { filename: 'b147eec6-3eee-4cf5-833b-16b1ab467377.jpg' },
+      { filename: 'b6a9504f-3d03-416d-bd2c-62ccf7d28c2b.jpg' },
+      { filename: 'b7dc1c1c-d5e5-43cb-b2cf-b8d41a82a862.jpg' },
+      { filename: 'b85daeb5-492c-4ecb-adef-c6cbdfd92623.jpg' },
+      { filename: 'b90faa2d-6b9b-4ccb-b0b2-0be3aefa0056.jpg' },
+      { filename: 'b9828bf1-e3a1-4a6c-8e87-f8fa098e78d7.jpg' },
+      { filename: 'bf9395ed-de17-4f58-9302-e2a2b354b00a.jpg' },
+      { filename: 'c0eb20f2-af51-4fb2-b02a-f9e2cdf7baa5.jpg' },
+      { filename: 'c24bd0c3-16f9-4a26-9e99-dd5d7826fd3c.jpg' },
+      { filename: 'c3a15e79-256c-4fcf-b5e2-18ef8ff61fa8.jpg' },
+      { filename: 'c9883724-bf29-4c0c-af1d-d216f087a5ef.jpg' },
+      { filename: 'cb7836f7-082e-488c-8f7e-0ada0ca70f82.jpg' },
+      { filename: 'cd876c29-6daf-4015-b975-b3b43c6a59b4.jpg' },
+      { filename: 'ce419e4b-ca53-4435-aa7c-c16ac358acfe.jpg' },
+      { filename: 'cf2b28b8-4872-403d-bc8e-fd8efd7c6ecb.jpg' },
+      { filename: 'cf4bda42-0fee-46cc-bba5-2bb0d3436df1.jpg' },
+      { filename: 'd285c319-d95e-4143-91b7-30417cf0f6f9.jpg' },
+      { filename: 'd8513d64-576c-4beb-88fd-42e2659ea001.jpg' },
+      { filename: 'de0dd020-731d-449d-bfdd-25396a868f78.jpg' },
+      { filename: 'dfb8beb3-5a84-491e-a9a2-4a2468359aeb.jpg' },
+      { filename: 'e3ba9cbd-46e6-413e-910e-098c43a61422.jpg' },
+      { filename: 'e4f058a9-2f7d-4f99-8b84-44fd9c4cbafc.jpg' },
+      { filename: 'e5322255-54f7-4fda-8555-bb5069bdef0b.jpg' },
+      { filename: 'e5dfac16-a263-49f8-a971-6d7bcf81d783.jpg' },
+      { filename: 'e7e4bc25-8aed-478c-b05c-85fb9019d7b3.jpg' },
+      { filename: 'ed7edce4-9a56-427a-a609-f38b21901888.jpg' },
+      { filename: 'eed82695-8da0-455f-bde6-b97fef6a3a52.jpg' },
+      { filename: 'f14eb753-bb96-4c25-9d1d-58b7ba277979.jpg' },
+      { filename: 'f21551d3-dde8-4548-8eca-ce97bcbeb031.jpg' },
+      { filename: 'f3220f37-9cf0-46cd-a454-6b71ab7fb175.jpg' },
+      { filename: 'f4cade56-8ab4-4879-9a33-236b566c1683.jpg' },
+      { filename: 'f523a757-6b4d-42e0-9b85-27229e34eabf.jpg' },
+      { filename: 'f55d1afa-8cce-4e4f-ac28-406fd7b75e73.jpg' },
+      { filename: 'f7abab5c-e1df-46b7-bb3b-c83ed0d0d830.jpg' },
+      { filename: 'fb5c7893-de92-4aa7-a320-ce58b545b2c5.jpg' },
+      { filename: 'fdec8e02-11b5-44ac-8469-77850ef6c6a8.jpg' },
+      { filename: 'fec36db3-2ae7-45ab-8979-bb8d37a15d22.jpg' },
+      { filename: 'feea6111-5e39-4bfb-93bc-143164bc0db6.jpg' },
+      { filename: 'ff14dd00-2917-48a5-a58c-b06851feb152.jpg' }
+];
+
+const songs = [
+      'jumadiharyanto07-by-your-mercy-413704.mp3',
+      'jumadiharyanto07-close-to-your-heart-382632.mp3',
+      'jumadiharyanto07-joy-in-your-presence-437502.mp3',
+      'jumadiharyanto07-you-restore-my-soul-413723.mp3',
+      'jumadiharyanto07-forever-yours-311446.mp3'
+];
+
+let photoIndex = 0;
+let songIndex = 0;
+let secondsPerPhoto = 5;
+let timer = null;
+let playing = false;
+
+const photo = document.getElementById('photo');
+const music = document.getElementById('music');
+const viewer = document.getElementById('viewer');
+const startScreen = document.getElementById('startScreen');
+
+function showPhoto(index) {
+photoIndex = (index + photos.length) % photos.length;
+photo.src = 'images/' + photos[photoIndex].filename;
+}
+
+function playSong(index) {
+songIndex = (index + songs.length) % songs.length;
+music.src = 'audio/' + songs[songIndex];
+music.play().catch(() => {});
+}
+
+function startTimer() {
+clearTimeout(timer);
+timer = setTimeout(() => {
+showPhoto(photoIndex + 1);
+startTimer();
+}, secondsPerPhoto * 1000);
+}
+
+function startSlideshow() {
+startScreen.style.display = 'none';
+viewer.style.display = 'block';
+showPhoto(0);
+playSong(0);
+playing = true;
+startTimer();
+}
+
+function pauseSlideshow() {
+playing = false;
+clearTimeout(timer);
+music.pause();
+document.getElementById('playPauseButton').textContent = 'Play';
+}
+
+function resumeSlideshow() {
+playing = true;
+music.play().catch(() => {});
+startTimer();
+document.getElementById('playPauseButton').textContent = 'Pause';
+}
+
+document.getElementById('startButton').addEventListener('click', startSlideshow);
+
+document.getElementById('playPauseButton').addEventListener('click', () => {
+playing ? pauseSlideshow() : resumeSlideshow();
+});
+
+document.getElementById('prevButton').addEventListener('click', () => {
+showPhoto(photoIndex - 1);
+if (playing) startTimer();
+});
+
+document.getElementById('nextButton').addEventListener('click', () => {
+showPhoto(photoIndex + 1);
+if (playing) startTimer();
+});
+
+document.querySelectorAll('.speedButton').forEach(button => {
+button.addEventListener('click', () => {
+document.querySelectorAll('.speedButton').forEach(item => item.classList.remove('active'));
+button.classList.add('active');
+secondsPerPhoto = parseInt(button.dataset.seconds, 10);
+if (playing) startTimer();
+});
+});
+
+music.addEventListener('ended', () => playSong(songIndex + 1));
+
+document.addEventListener('keydown', event => {
+if (event.key === 'ArrowRight') {
+showPhoto(photoIndex + 1);
+if (playing) startTimer();
+}
+if (event.key === 'ArrowLeft') {
+showPhoto(photoIndex - 1);
+if (playing) startTimer();
+}
+if (event.key === ' ') {
+event.preventDefault();
+playing ? pauseSlideshow() : resumeSlideshow();
+}
+});
+
+let touchStartX = 0;
+document.addEventListener('touchstart', event => {
+touchStartX = event.changedTouches[0].clientX;
+});
+
+document.addEventListener('touchend', event => {
+const change = event.changedTouches[0].clientX - touchStartX;
+if (Math.abs(change) > 50) {
+showPhoto(photoIndex + (change < 0 ? 1 : -1));
+if (playing) startTimer();
+}
+});
+</script>
+
+</body>
+</html>
